@@ -25,6 +25,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     init_tracing();
 
     let env = EnvConfig::from_env();
+    if !env.web_dir.join("index.html").is_file() {
+        tracing::warn!(
+            web_dir = %env.web_dir.display(),
+            "static frontend export is missing"
+        );
+    }
     if env.restart_delay_ms > 0 {
         tracing::info!(delay_ms = env.restart_delay_ms, "restart delay before bind");
         tokio::time::sleep(Duration::from_millis(env.restart_delay_ms)).await;
@@ -87,6 +93,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tracing::info!(
         addr = %bound,
         data_dir = %env.data_dir.display(),
+        web_dir = %env.web_dir.display(),
         storage_root = %storage_root.display(),
         android = nexserv::config::is_android(),
         "nexserv listening"

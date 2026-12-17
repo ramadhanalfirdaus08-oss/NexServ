@@ -18,15 +18,15 @@ import type {
  * NexServ API client.
  *
  * Talks to the Rust + Axum server at `NEXT_PUBLIC_NEXSERV_API_URL`
- * (e.g. `https://192.168.1.10:8443`). When the variable is not set the client
- * serves in-memory mock data so the dashboard is fully usable offline.
+ * (e.g. `https://192.168.1.10:8443`). Production builds use the current origin
+ * when no URL is set; development builds use in-memory mock data by default.
  */
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_NEXSERV_API_URL?.replace(/\/$/, '') ?? ''
 const API_PREFIX = '/api/v1'
 const TOKEN_STORAGE_KEY = 'nexserv.token'
 
-export const isMockMode = API_BASE_URL === ''
+export const isMockMode = API_BASE_URL === '' && process.env.NODE_ENV !== 'production'
 
 export class ApiError extends Error {
   constructor(

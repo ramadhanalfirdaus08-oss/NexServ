@@ -15,6 +15,8 @@ pub struct EnvConfig {
     pub port: u16,
     /// Directory holding nexserv.db and other local state.
     pub data_dir: PathBuf,
+    /// Directory containing the static Next.js export.
+    pub web_dir: PathBuf,
     /// Comma-separated CORS origins allowed to call the API.
     pub cors_origins: Vec<String>,
     /// Maximum size of a single uploaded file.
@@ -56,6 +58,13 @@ impl EnvConfig {
         let data_dir = std::env::var("NEXSERV_DATA_DIR")
             .map(PathBuf::from)
             .unwrap_or_else(|_| home_dir().join(".nexserv"));
+        let web_dir = std::env::var("NEXSERV_WEB_DIR")
+            .map(PathBuf::from)
+            .unwrap_or_else(|_| {
+                PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                    .join("..")
+                    .join("out")
+            });
 
         let cors_origins = env_or("NEXSERV_CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000")
             .split(',')
@@ -75,6 +84,7 @@ impl EnvConfig {
                 .and_then(|v| v.parse::<u16>().ok())
                 .unwrap_or(8443),
             data_dir,
+            web_dir,
             cors_origins,
             max_upload_bytes,
             admin_user: std::env::var("NEXSERV_ADMIN_USER").ok(),

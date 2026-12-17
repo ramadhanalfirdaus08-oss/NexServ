@@ -40,6 +40,7 @@ async fn fixture() -> Fixture {
         host: "127.0.0.1".into(),
         port: 0,
         data_dir: data_dir.clone(),
+        web_dir: tmp.path().join("web"),
         cors_origins: vec![],
         max_upload_bytes: 1024 * 1024,
         admin_user: None,
@@ -126,6 +127,110 @@ async fn health_and_status() {
     assert!(v["uptimeSeconds"].is_u64());
     assert!(v["startedAt"].is_string());
     assert!(v["port"].is_u64());
+}
+
+#[tokio::test]
+async fn serves_exported_frontend_and_assets_without_intercepting_api() {
+    let fx = fixture().await;
+    std::fs::create_dir_all(fx.state.env.web_dir.join("files")).unwrap();
+    std::fs::create_dir_all(fx.state.env.web_dir.join("_next/static")).unwrap();
+    let root_rsc_dir = fx.state.env.web_dir.join("__next.!KGFwcCk");
+    std::fs::create_dir_all(&root_rsc_dir).unwrap();
+    let rsc_dir = fx
+        .state
+        .env
+        .web_dir
+        .join("files/__next.!KGFwcCk/files");
+    std::fs::create_dir_all(&rsc_dir).unwrap();
+    std::fs::write(
+        fx.state.env.web_dir.join("index.html"),
+        "<html>dashboard</html>",
+    )
+    .unwrap();
+    std::fs::write(
+        fx.state.env.web_dir.join("files/index.html"),
+        "<html>files</html>",
+    )
+    .unwrap();
+    std::fs::write(
+        fx.state.env.web_dir.join("_next/static/app.js"),
+        "window.nexserv = true;",
+    )
+    .unwrap();
+    std::fs::write(root_rsc_dir.join("__PAGE__.txt"), "dashboard page payload").unwrap();
+    std::fs::write(rsc_dir.join("__PAGE__.txt"), "files page payload").unwrap();
+
+    let (status, body) = call(&fx.router, Method::GET, "/", Body::empty(), &[]).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body.as_ref(), b"<html>dashboard</html>");
+
+    let (status, body) = call(&fx.router, Method::GET, "/files/", Body::empty(), &[]).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body.as_ref(), b"<html>files</html>");
+
+    let (status, body) = call(
+        &fx.router,
+        Method::GET,
+        "/_next/static/app.js",
+        Body::empty(),
+        &[],
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body.as_ref(), b"window.nexserv = true;");
+
+    let (status, body) = call(
+        &fx.router,
+        Method::GET,
+        "/__next.!KGFwcCk.__PAGE__.txt?_rsc=test",
+        Body::empty(),
+        &[],
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body.as_ref(), b"dashboard page payload");
+
+    let response = fx
+        .router
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::GET)
+                .uri("/files/__next.!KGFwcCk.files.__PAGE__.txt?_rsc=test")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        response.headers().get(header::CONTENT_TYPE).unwrap(),
+        "text/x-component"
+    );
+    let body = axum::body::to_bytes(response.into_body(), 8 * 1024 * 1024)
+        .await
+        .unwrap();
+    assert_eq!(body.as_ref(), b"files page payload");
+
+    let (status, _) = call(
+        &fx.router,
+        Method::GET,
+        "/api/v1/server/status",
+        Body::empty(),
+        &[],
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+
+    let (status, _) = call(
+        &fx.router,
+        Method::GET,
+        "/api/v1/not-a-static-route",
+        Body::empty(),
+        &[],
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
 }
 
 #[tokio::test]

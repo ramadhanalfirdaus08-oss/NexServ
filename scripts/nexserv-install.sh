@@ -3,6 +3,8 @@
 #
 # Prereqs (one-time):
 #   pkg update && pkg install rust clang make pkg-config libsqlite
+# Optional, to build the frontend on-device:
+#   pkg install nodejs-lts && npm install --global pnpm
 #
 # Usage:
 #   ./scripts/nexserv-install.sh            # install Rust deps + build release
@@ -21,9 +23,26 @@ die() { printf '\033[1;31m[nexserv] ERROR:\033[0m %s\n' "$*" >&2; exit 1; }
 
 command -v cargo >/dev/null || die "cargo not found. Run: pkg install rust"
 command -v pkg-config >/dev/null || die "pkg-config not found. Run: pkg install pkg-config"
-
 # libsqlite3-sys (bundled by default, but system sqlite is faster to build).
 export SQLX_OFFLINE="${SQLX_OFFLINE:-false}"
+
+cd "$REPO_ROOT"
+if command -v pnpm >/dev/null; then
+    command -v node >/dev/null || die "Node.js not found. Run: pkg install nodejs-lts"
+    log "building static frontend…"
+    unset NEXT_PUBLIC_NEXSERV_API_URL
+    pnpm install --frozen-lockfile
+    pnpm build
+elif [[ ! -f "$REPO_ROOT/out/index.html" ]]; then
+    die "frontend export missing. Build it with 'pnpm install && pnpm build' on a Node.js host, then copy out/ into $REPO_ROOT."
+else
+    log "using existing static frontend export"
+fi
+[[ -f "$REPO_ROOT/out/index.html" ]] || die "frontend export missing: $REPO_ROOT/out/index.html"
+
+WEB_DIR="$PREFIX/share/nexserv/web"
+mkdir -p "$WEB_DIR"
+cp -R "$REPO_ROOT/out/." "$WEB_DIR/"
 
 cd "$BACKEND"
 
@@ -47,6 +66,7 @@ cat > "$PREFIX/bin/nexserv" <<EOF
 #!/data/data/com.termux/files/usr/bin/sh
 # NexServ launcher — restarts the server if it exits.
 export NEXSERV_DATA_DIR="\${NEXSERV_DATA_DIR:-$HOME/.nexserv}"
+export NEXSERV_WEB_DIR="\${NEXSERV_WEB_DIR:-$WEB_DIR}"
 export NEXSERV_HOST="\${NEXSERV_HOST:-127.0.0.1}"
 export NEXSERV_PORT="\${NEXSERV_PORT:-8443}"
 export RUST_LOG="\${RUST_LOG:-nexserv=info,tower_http=info}"

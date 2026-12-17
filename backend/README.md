@@ -6,10 +6,18 @@ run on Android 8.0+ via Termux (no root) and on regular Linux/macOS/Windows.
 ## Quick start (dev machine)
 
 ```bash
+pnpm install
+pnpm build                 # exports frontend to ./out
 cd backend
 cargo run
-# → http://127.0.0.1:8443/api/v1/...
+# → http://127.0.0.1:8443/
 ```
+
+Axum serves the static Next.js export at `/` and its exported page and asset
+paths; `/api/v1/*` remains the JSON API. The frontend calls the same origin in
+production, while `pnpm dev` uses sample data unless
+`NEXT_PUBLIC_NEXSERV_API_URL` points to a backend. By default Axum reads
+`../out` relative to the backend crate; set `NEXSERV_WEB_DIR` to override it.
 
 Environment overrides:
 
@@ -18,6 +26,7 @@ Environment overrides:
 | `NEXSERV_HOST` | `127.0.0.1` | Bind address. Use `0.0.0.0` for LAN access. |
 | `NEXSERV_PORT` | `8443` | Initial bind port. |
 | `NEXSERV_DATA_DIR` | `~/.nexserv` | SQLite DB + local state. |
+| `NEXSERV_WEB_DIR` | `../out` | Directory containing exported frontend assets. |
 | `NEXSERV_CORS_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | Allowed dashboard origins. |
 | `NEXSERV_MAX_UPLOAD_BYTES` | `8589934592` (8 GiB) | Per-file upload cap. |
 | `NEXSERV_ADMIN_USER` / `NEXSERV_ADMIN_PASSWORD` | — | Bootstrap admin (first run only). |
@@ -81,6 +90,14 @@ See `scripts/nexserv-install.sh`. Notes:
 
 - No root needed; everything lives under `$HOME/.nexserv` + the configured
   `storageRoot` (default `~/.nexserv/storage`).
+- If Node.js and pnpm are installed, the installer builds the frontend; it
+  then installs it under
+  `$PREFIX/share/nexserv/web` along with the Rust server. To avoid a frontend
+  build on-device, build `out/` on a Node.js host and copy it into the project
+  before running the installer. Re-run the installer after updates.
+- The default UI and API are available together at `http://127.0.0.1:8443/`;
+  use `http://<phone-ip>:8443/` only after explicitly enabling LAN binding
+  with `NEXSERV_HOST=0.0.0.0`.
 - Battery/thermal/sysfs probes degrade to `null`/`0` when SELinux blocks
   them — the API reports `batteryPercent: null` rather than guessing.
 - SSID and Wi-Fi signal are not exposed to unprivileged apps and are

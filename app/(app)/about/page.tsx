@@ -18,9 +18,9 @@ const stack = [
 const endpoints = ['GET /api/v1/server/status', 'GET /api/v1/metrics/live', 'GET /api/v1/files?path=', 'POST /api/v1/photos', 'PATCH /api/v1/settings']
 
 const links = [
-  { href: 'https://github.com/nexserv/nexserv', label: 'Source code', icon: GitFork },
-  { href: 'https://github.com/nexserv/nexserv/wiki', label: 'Documentation', icon: BookOpen },
-  { href: 'https://github.com/nexserv/nexserv/issues', label: 'Report an issue', icon: Bug },
+  { href: 'https://github.com/ramadhanalfirdaus08-oss/NexServ', label: 'Source code', icon: GitFork },
+  { href: 'https://github.com/ramadhanalfirdaus08-oss/NexServ/wiki/_new', label: 'Documentation', icon: BookOpen },
+  { href: 'https://github.com/ramadhanalfirdaus08-oss/NexServ/issues', label: 'Report an issue', icon: Bug },
 ]
 
 export default function AboutPage() {
