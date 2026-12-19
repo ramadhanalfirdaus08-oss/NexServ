@@ -15,8 +15,9 @@
   Personal cloud server open-source untuk Android. Frontend dashboard Next.js + backend Rust (Axum) dengan SQLite — upload/download file, galeri foto, manajemen perangkat, monitoring server/storage/jaringan, dan autentikasi sesi. Dirancang berjalan di Android 8.0+ lewat <strong>Termux tanpa root</strong>.
 </p>
 
-<p align="center">
-  <img src="https://skillicons.dev/icons?i=android,linux,rust,nextjs,react,ts,tailwind,sqlite&theme=dark" alt="NexServ Technology Stack"/>&nbsp;&nbsp;&nbsp;&nbsp;
+<p align="left">
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="https://skillicons.dev/icons?i=android,linux,rust,nextjs,react,ts,tailwind,sqlite&theme=dark" alt="NexServ Technology Stack"/>
 </p>
 
 ---
@@ -24,7 +25,7 @@
 ## Preview
 
 <p align="center">
-  <img src="docs/images/dashboard.png" alt="NexServ Dashboard Preview" width="100%"/>
+  <img src="https://raw.githubusercontent.com/ramadhanalfirdaus08-oss/NexServ/main/dashboard.png" alt="NexServ Dashboard Preview" width="100%"/>
 </p>
 
 <p align="center">
